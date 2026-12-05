@@ -1,9 +1,9 @@
-name: Build and Publish Multi-Arch Image (moe)
+name: Build and Publish Multi-Arch Image (main)
 
 on:
   push:
     branches:
-      - moe
+      - main
   workflow_dispatch:
 
 jobs:
@@ -49,14 +49,14 @@ jobs:
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           TAGS=(
             "ghcr.io/ays7/ssh-tunnels-server:latest"
-            "ghcr.io/ays7/ssh-tunnels-server:moe"
+            "ghcr.io/ays7/ssh-tunnels-server:main"
             "ghcr.io/ays7/ssh-tunnels-server:${SHORT_SHA}"
           )
           if [ -n "$DOCKER_HUB_ACCESS_TOKEN" ]; then
             DOCKER_USER="${DOCKER_HUB_USERNAME:-ays57}"
             TAGS+=(
               "${DOCKER_USER}/ssh-tunnels-server:latest"
-              "${DOCKER_USER}/ssh-tunnels-server:moe"
+              "${DOCKER_USER}/ssh-tunnels-server:main"
               "${DOCKER_USER}/ssh-tunnels-server:${SHORT_SHA}"
             )
           else

@@ -8,17 +8,17 @@
 </p>
 
 ## Introduction
-This repository is a fork of [`serversideup/docker-ssh`](https://github.com/serversideup/docker-ssh), maintained at [`ays7/ssh-tunnels-server`](https://github.com/ays7/ssh-tunnels-server) (branch: `moe`).
+This repository is a fork of [`serversideup/docker-ssh`](https://github.com/serversideup/docker-ssh), maintained at [`ays7/ssh-tunnels-server`](https://github.com/ays7/ssh-tunnels-server) (branch: `main`).
 
 It provides a hardened SSH tunnel container based on Alpine Linux, designed exclusively for establishing secure port-forwarding tunnels into your cluster, with interactive shell sessions and command execution strictly locked down.
 
 ## Fork Differences & Enhancements (vs Upstream)
 
-This fork (`moe` branch) diverges from upstream [`serversideup/docker-ssh`](https://github.com/serversideup/docker-ssh) (original `master`/`main` branch) by converting a general-purpose SSH container into a **hardened, high-performance port-forwarding bastion**:
+This fork (`main` branch) diverges from upstream [`serversideup/docker-ssh`](https://github.com/serversideup/docker-ssh) (original `master`/`main` branch) by converting a general-purpose SSH container into a **hardened, high-performance port-forwarding bastion**:
 
 ### Quick Comparison
 
-| Feature / Aspect | Upstream ([`serversideup/docker-ssh`](https://github.com/serversideup/docker-ssh)) | This Fork (`moe` branch) |
+| Feature / Aspect | Upstream ([`serversideup/docker-ssh`](https://github.com/serversideup/docker-ssh)) | This Fork (`main` branch) |
 | :--- | :--- | :--- |
 | **Base Image & Size** | Debian Bookworm Slim (`~80–100MB+`) | **Alpine Linux (`~18MB`)** — minimal attack surface |
 | **Primary Purpose** | General SSH server (shell access, rsync, tunnels) | **Dedicated tunneling bastion** (port forwarding only) |
