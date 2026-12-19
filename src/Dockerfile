@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # check=skip=SecretsUsedInArgOrEnv
-FROM alpine:3.24.4
+FROM alpine:3.25.1
 
 ENV ALLOWED_IPS="AllowUsers tunnel" \
     DEBUG_MODE="false" \
