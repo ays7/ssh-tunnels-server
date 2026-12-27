@@ -25,8 +25,10 @@
 
 | Registry | Image | Tags |
 | :--- | :--- | :--- |
-| GitHub Container Registry | `ghcr.io/ays7/ssh-tunnels-server` | `latest`, `main`, `<short-sha>` |
-| Docker Hub | `ays57/ssh-tunnels-server` | `latest`, `main`, `<short-sha>` |
+| GitHub Container Registry | `ghcr.io/ays7/ssh-tunnels-server` | `latest`, `<major>`, `<major>.<minor>`, `<major>.<minor>.<patch>` |
+| Docker Hub | `ays57/ssh-tunnels-server` | `latest`, `<major>`, `<major>.<minor>`, `<major>.<minor>.<patch>` |
+
+Multi-arch images are built and published on SemVer tag pushes (e.g. `1.17.7`); prerelease tags push only the exact tag. Pushes and pull requests to `main` run `linux/amd64` build checks only.
 
 ## Quick Start
 

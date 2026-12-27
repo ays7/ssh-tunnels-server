@@ -60,8 +60,14 @@ build_image() {
     done < <(generate_tags)
     
     # Build the image with all tags
+    local build_args=()
+    if [ -n "$VERSION" ]; then
+        build_args+=("--build-arg" "REPOSITORY_BUILD_VERSION=${VERSION#v}")
+    fi
+
     docker buildx build \
         -f "$(pwd)/src/Dockerfile" \
+        "${build_args[@]}" \
         "${tag_args[@]}" \
         .
     
@@ -83,19 +89,19 @@ generate_tags() {
 
         # Validate version components
         if [ -z "$major" ] || [ -z "$minor" ] || [ -z "$patch" ]; then
-            echo "Error: Invalid version format. Expected format: v1.2.3" >&2
+            echo "Error: Invalid version format. Expected format: 1.17.7" >&2
             return 1
         fi
 
         if [ "$RELEASE_TYPE" = "security" ]; then
             # Only update major and minor version tags for security updates
-            add_tag "v${major}"                    # v3
-            add_tag "v${major}.${minor}"           # v3.0
+            add_tag "${major}"                    # 1
+            add_tag "${major}.${minor}"           # 1.17
         else
             # Add all version tags for regular releases
-            add_tag "v${major}.${minor}.${patch}"  # v3.0.1
-            add_tag "v${major}.${minor}"           # v3.0
-            add_tag "v${major}"                    # v3
+            add_tag "${major}.${minor}.${patch}"  # 1.17.7
+            add_tag "${major}.${minor}"           # 1.17
+            add_tag "${major}"                    # 1
         fi
     fi
 
@@ -131,7 +137,7 @@ help_menu() {
     echo "This script generates Docker tags for the SSH image."
     echo
     echo "Optional arguments:"
-    echo "  --version <version>      Set the version (e.g., 3.0.1, v3.0.1)"
+    echo "  --version <version>      Set the version (e.g., 1.17.7)"
     echo "  --release-type <type>    Set the release type (e.g., latest, beta, edge). Default: dev"
     echo "  --repository <repos>      Space-separated list of Docker repositories"
 }

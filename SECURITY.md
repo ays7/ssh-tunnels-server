@@ -12,4 +12,4 @@ Include as much detail as possible to help reproduce and assess the issue (affec
 
 ## Supported Versions
 
-Security fixes are applied to the latest image built from the `main` branch (`latest` / `main` tags). Older tags are not maintained.
+Security fixes are applied to the latest tagged release (`latest` and newest SemVer tag built from `main`). Older tags are not maintained.
