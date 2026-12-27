@@ -35,8 +35,16 @@ debug_print() {
 
 validate_allowed_ips() {
     local ips="$1"
-    # Validate AllowUsers entries and IP addresses
-    if ! echo "$ips" | grep -E '^(AllowUsers|from) [a-zA-Z0-9@., ]+$'; then
+    # Reject empty or multi-line values to prevent sshd_config injection
+    case "$ips" in
+        "" | *"
+"*)
+            echo "Invalid ALLOWED_IPS format"
+            exit 1
+            ;;
+    esac
+    # Validate AllowUsers/from prefix and allowed OpenSSH pattern/CIDR characters
+    if ! printf '%s\n' "$ips" | grep -Eq '^(AllowUsers|from) [a-zA-Z0-9@.*_:/?, -]+$'; then
         echo "Invalid ALLOWED_IPS format"
         exit 1
     fi
@@ -52,27 +60,16 @@ if [ "$ssh_user" != "$default_unprivileged_user" ]; then
     elif id "$default_unprivileged_user" >/dev/null 2>&1; then
         debug_print "Renaming user \"$default_unprivileged_user\" to \"$ssh_user\"..."
 
-        # Check if we're on Alpine or Debian
-        if [ -f /etc/alpine-release ] || [ -f /etc/debian_version ]; then
-            # Rename user and group
-            usermod -l "$ssh_user" "$default_unprivileged_user" || { echo "Failed to rename user"; exit 1; }
-            if getent group "$default_unprivileged_user" >/dev/null 2>&1; then
-                groupmod -n "$ssh_user" "$default_unprivileged_user" || { echo "Failed to rename group"; exit 1; }
-            fi
-            
-            # Update home directory and move contents to new home directory
-            usermod -d "/home/$ssh_user" -m "$ssh_user" || { echo "Failed to update home directory"; exit 1; }
-            
-            if [ -f /etc/debian_version ]; then
-                # Update default group for Debian-based systems
-                usermod -g "$ssh_user" "$ssh_user" || { echo "Failed to update default group"; exit 1; }
-            fi
-            
-            debug_print "User and group renamed successfully. Home directory updated."
-        else
-            echo "Unsupported distribution for renaming user."
-            exit 1
+        # Rename user and group
+        usermod -l "$ssh_user" "$default_unprivileged_user" || { echo "Failed to rename user"; exit 1; }
+        if getent group "$default_unprivileged_user" >/dev/null 2>&1; then
+            groupmod -n "$ssh_user" "$default_unprivileged_user" || { echo "Failed to rename group"; exit 1; }
         fi
+
+        # Update home directory and move contents to new home directory
+        usermod -d "/home/$ssh_user" -m "$ssh_user" || { echo "Failed to update home directory"; exit 1; }
+
+        debug_print "User and group renamed successfully. Home directory updated."
     else
         echo "Failed to configure user: neither \"$ssh_user\" nor \"$default_unprivileged_user\" exists."
         exit 1
@@ -140,14 +137,6 @@ echo "🤖 Setting SSHD configuration..."
     echo "Ciphers ${ssh_ciphers}"
     echo "MACs ${ssh_macs}"
     echo "KexAlgorithms ${ssh_kex_algorithms}"
-    # Debian-specific options
-    if [ -f /etc/debian_version ]; then
-        echo "DebianBanner no"
-        echo "KerberosAuthentication no"
-        echo "GSSAPIAuthentication no"
-        echo "UsePAM no"
-        echo "PrintLastLog yes"
-    fi
     # Brute force protection & session limits
     echo "MaxSessions ${ssh_max_sessions}"
     echo "MaxStartups ${ssh_max_startups}"
@@ -182,12 +171,12 @@ if [ ! -f "${ssh_host_key_dir}/ssh_host_rsa_key" ] || [ ! -f "${ssh_host_key_dir
 fi
 
 # Configure allowed IPs
-validate_allowed_ips "${ALLOWED_IPS}"
 if [ -z "${ALLOWED_IPS}" ]; then
     echo "🚨🚨🚨 CONFIGURATION ERROR:"
     echo "ALLOWED_IPS environment variable is not set."
     exit 1
 else
+    validate_allowed_ips "${ALLOWED_IPS}"
     echo "📡 Setting allowed IPs (from ALLOWED_IPS variable) ..."
     echo "${ALLOWED_IPS}" >> /etc/ssh/sshd_config.d/custom.conf
 fi

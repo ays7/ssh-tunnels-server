@@ -1,0 +1,34 @@
+#!/bin/sh
+###################################################
+# Usage: create-unprivileged-user [username] [PUID] [PGID]
+###################################################
+script_name="create-unprivileged-user"
+
+############
+# Sanity checks
+############
+if [ $# -ne 3 ]; then
+    echo "🛑 ERROR ($script_name): Invalid number of arguments."
+    exit 1
+fi
+
+############
+# Variables
+############
+username="$1"
+PUID="$2"
+PGID="$3"
+
+############
+# Main
+############
+# Register custom nologin shell in /etc/shells if not already present
+if ! grep -q "^/usr/local/bin/nologin-tunnel" /etc/shells 2>/dev/null; then
+    echo "/usr/local/bin/nologin-tunnel" >> /etc/shells
+fi
+
+addgroup -g "${PGID}" "${username}" && \
+adduser -u "${PUID}" -G "${username}" -h "/home/${username}" -s /usr/local/bin/nologin-tunnel -D "${username}"
+
+# '*' keeps the account usable for SSH key auth while disabling password login
+usermod -p '*' "${username}"

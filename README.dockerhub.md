@@ -4,24 +4,24 @@
 [![Image Size](https://img.shields.io/badge/size-~18MB-brightgreen)](https://hub.docker.com/r/ays57/ssh-tunnels-server)
 [![GitHub](https://img.shields.io/badge/GitHub-ays7%2Fssh--tunnels--server-blue?logo=github)](https://github.com/ays7/ssh-tunnels-server)
 
-Hardened, lightweight (~18MB) Alpine Linux-based SSH tunnel server designed exclusively for secure port-forwarding bastions into clusters and private networks.
+Hardened, minimal (~18MB) Alpine Linux SSH tunnel server built exclusively for secure port forwarding into private networks and clusters.
 
 ---
 
 ## Features
 
-- **Zero-Shell Security**: Interactive shells and command execution are completely blocked (`nologin-tunnel`).
-- **Safe Tunnel Holding**: Connect with or without `-N` — holding sessions open cleanly until disconnected.
-- **Strict Port Forwarding**: Local (`-L`) and Dynamic SOCKS (`-D`) forwarding only; reverse forwarding (`-R`) is disabled.
-- **Destination Whitelisting**: Restrict access to specific targets using `SSH_PERMIT_OPEN`.
-- **High Performance**: Optimized for maximum throughput and low latency (IPv4-first, no CS1 scavenger packet tagging, hardware AES-GCM acceleration).
-- **Multi-Arch**: Supports `linux/amd64` and `linux/arm64`.
+- **Zero-Shell Lockdown**: Interactive shells and remote command execution are disabled (`nologin-tunnel` + `PermitTTY no`).
+- **Safe Tunnel Holding**: Connect with or without `-N`; sessions without `-N` print a status MOTD and hold open cleanly until disconnected.
+- **Strict Port Forwarding**: Local (`-L`) and dynamic SOCKS5 (`-D`) forwarding only; reverse forwarding (`-R`) and `GatewayPorts` are disabled.
+- **Destination Whitelisting**: Restrict allowed targets with `SSH_PERMIT_OPEN`.
+- **Tunnel Performance Tuning**: IPv4-first (`AddressFamily inet`), `IPQoS none`, `Compression no`, hardware-accelerated AES-GCM ciphers, and `curve25519-sha256` KEX prioritization.
+- **Multi-Arch**: Published for `linux/amd64` and `linux/arm64`.
 
 ---
 
 ## Quick Start
 
-### 1. Run with Docker CLI
+### Docker CLI
 
 ```bash
 docker run -d \
@@ -30,10 +30,11 @@ docker run -d \
   -p 2222:2222 \
   -e ALLOWED_IPS="AllowUsers tunnel@*" \
   -e AUTHORIZED_KEYS="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5... user@client" \
+  -v ./ssh_host_keys:/etc/ssh/ssh_host_keys \
   ays57/ssh-tunnels-server:latest
 ```
 
-### 2. Run with Docker Compose
+### Docker Compose
 
 ```yaml
 services:
@@ -44,11 +45,11 @@ services:
     ports:
       - "2222:2222"
     environment:
-      - ALLOWED_IPS=AllowUsers tunnel@*
-      - AUTHORIZED_KEYS=ssh-ed25519 AAAAC3NzaC1lZDI1NTE5... user@client
-      - SSH_PERMIT_OPEN=database:3306 redis:6379   # Optional: limit tunnel targets
+      ALLOWED_IPS: "AllowUsers tunnel@*"
+      AUTHORIZED_KEYS: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5... user@client"
+      SSH_PERMIT_OPEN: "database:3306 redis:6379"
     volumes:
-      - ./ssh_host_keys:/etc/ssh/ssh_host_keys     # Optional: persist host keys
+      - ./ssh_host_keys:/etc/ssh/ssh_host_keys
 ```
 
 ---
@@ -56,14 +57,12 @@ services:
 ## Connecting & Creating Tunnels
 
 ### Local Port Forwarding (`-L`)
-Forward local port `3306` through the tunnel to internal service `database:3306`:
 ```bash
 ssh -p 2222 -L 3306:database:3306 tunnel@<server-ip>
 ```
-*(Optionally append `-N` to skip holding session output)*
+*(Add `-N` to skip session output and display only the pre-auth banner.)*
 
 ### Dynamic SOCKS5 Proxy (`-D`)
-Route browser or tool traffic through your private network:
 ```bash
 ssh -p 2222 -D 1080 tunnel@<server-ip>
 ```
@@ -74,19 +73,24 @@ ssh -p 2222 -D 1080 tunnel@<server-ip>
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
-| `ALLOWED_IPS` | **Required** | OpenSSH `AllowUsers` directive (e.g. `AllowUsers tunnel@*` or `AllowUsers tunnel@192.168.1.*`) |
-| `AUTHORIZED_KEYS` | **Required\*** | Public SSH key string (e.g. `ssh-ed25519 ...`) |
-| `SSH_USER` | `tunnel` | Non-root SSH username |
-| `SSH_PORT` | `2222` | Listening SSH port inside container |
-| `SSH_PERMIT_OPEN` | *(all)* | Space/comma-delimited allowed destinations (e.g. `db:5432 internal:80`) |
-| `SSH_BANNER` | `"Connected..."` | Pre-auth banner text displayed upon connection (`none` to disable) |
-| `PUID` / `PGID` | `9999` / `9999` | User ID and Group ID for the SSH tunnel user |
-| `DEBUG` | `false` | Set to `true` to enable verbose SSHD debugging logs |
+| `AUTHORIZED_KEYS` | *(unset)* | **Required\*** Public SSH key(s) permitted to connect. |
+| `ALLOWED_IPS` | `AllowUsers tunnel` | OpenSSH `AllowUsers` (or `from`) directive (wildcards and CIDR supported). |
+| `SSH_USER` | `tunnel` | Unprivileged SSH username. |
+| `SSH_PORT` | `2222` | Listening SSH port inside the container. |
+| `PUID` / `PGID` | `9999` / `9999` | UID and GID for `SSH_USER`. |
+| `SSH_HOST_KEY_DIR` | `/etc/ssh/ssh_host_keys` | Directory for persisted RSA, ECDSA, and Ed25519 host keys. |
+| `SSH_PERMIT_OPEN` | *(unset — all allowed)* | Space- or comma-separated `host:port` allowlist (e.g. `db:5432 redis:6379`). |
+| `SSH_ALLOW_AGENT_FORWARDING` | `no` | Allow SSH agent forwarding (`yes` or `no`). |
+| `SSH_BANNER` | `Connected to SSH Tunnel Server.` | Pre-auth banner text, in-container file path, or `false`/`none` to disable. |
+| `SSH_ADDRESS_FAMILY` | `inet` | Address family (`inet`, `inet6`, or `any`). |
+| `SSH_IPQOS` | `none` | DSCP/IPQoS marking (`none` avoids `cs1` scavenger throttling). |
+| `SSH_COMPRESSION` | `no` | SSH protocol compression (`yes` or `no`). |
+| `DEBUG` | `false` | Set to `true` to enable shell tracing and `sshd` `DEBUG` logging. |
 
-*\* Alternatively, mount your keys to `/authorized_keys` or `/home/tunnel/.ssh/authorized_keys`.*
+*\* Resolution order: `AUTHORIZED_KEYS` env var → mounted `/authorized_keys` → existing `/home/<SSH_USER>/.ssh/authorized_keys`.*
 
 ---
 
 ## Source & Documentation
 
-For complete documentation, security benchmarks, and advanced configuration, visit the [GitHub Repository](https://github.com/ays7/ssh-tunnels-server).
+For the full environment variable reference, client tuning recommendations, and Docker Compose examples, visit the [GitHub Repository](https://github.com/ays7/ssh-tunnels-server).

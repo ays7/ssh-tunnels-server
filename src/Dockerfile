@@ -3,7 +3,7 @@
 FROM alpine:3.25.1
 
 ENV ALLOWED_IPS="AllowUsers tunnel" \
-    DEBUG_MODE="false" \
+    DEBUG="false" \
     PGID=9999 \
     PUID=9999 \
     SSH_ADDRESS_FAMILY="inet" \
@@ -25,7 +25,7 @@ RUN apk add --no-cache ${PACKAGE_DEPENDENCIES} && \
     ([ -e /usr/bin/tini ] || ln -s /sbin/tini /usr/bin/tini) && \
     \
     # Create unprivileged user
-    serversideup-create-unprivileged-user "$SSH_USER" "${PUID}" "${PGID}" && \
+    create-unprivileged-user "$SSH_USER" "${PUID}" "${PGID}" && \
     \
     # Set proper permissions
     mkdir -p /home/$SSH_USER/.ssh $SSH_HOST_KEY_DIR && \
@@ -47,7 +47,7 @@ LABEL org.opencontainers.image.title="ays7/ssh-tunnels-server" \
     org.opencontainers.image.source="https://github.com/ays7/ssh-tunnels-server" \
     org.opencontainers.image.documentation="https://github.com/ays7/ssh-tunnels-server" \
     org.opencontainers.image.vendor="ays7" \
-    org.opencontainers.image.authors="Alexey (@ays7), Jay Rogers (@jaydrogers)" \
+    org.opencontainers.image.authors="Alexey (@ays7)" \
     org.opencontainers.image.version="${REPOSITORY_BUILD_VERSION}" \
     org.opencontainers.image.licenses="GPL-3.0-or-later"
 
